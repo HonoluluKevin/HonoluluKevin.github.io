@@ -1,2 +1,2 @@
 # HonoluluKevin.github.io
-Personal website of Kevin H.
+Personal website of me
