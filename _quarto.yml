@@ -12,7 +12,7 @@ project:
 website:
   title: "kevin's blog"
   site-url: https://honolulukevin.github.io
-  favicon: assets/favicon.svg
+  favicon: assets/favicon-star.svg
   page-navigation: false
   search: false
   navbar:
