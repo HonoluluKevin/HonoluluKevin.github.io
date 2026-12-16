@@ -1,0 +1,29 @@
+---
+# Copy this whole folder to posts/YYYY-MM-short-name/ and edit below.
+# Folders starting with "_" are skipped, so this template never shows on the site.
+title: "Post title"
+date: 2026-12-31
+description: "One or two sentences shown on the Posts page."
+topic: Basketball          # Basketball, Finance, Culture, History, Law, Stat theory, Personal finance
+type: Article              # Article, Exploration, Tool, Sticky note, Question
+# image: thumbnail.png     # optional picture for the Posts page
+---
+
+Opening paragraph.
+
+## First section
+
+```{python}
+#| label: fig-example
+#| fig-cap: "Caption under the chart."
+import pandas as pd
+```
+
+## Code & data {.appendix}
+
+- Code: [link]()
+- Data: [link]()
+
+## References {.appendix}
+
+- Author, *Title*, year. Link.

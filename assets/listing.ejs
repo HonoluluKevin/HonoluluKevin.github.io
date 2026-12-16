@@ -1,0 +1,27 @@
+```{=html}
+<div class="kb-head"><span class="kb-count"><%= items.length %> posts</span></div>
+<div class="kb-filters">
+<div class="kb-row kb-topic"><span class="kb-label">Topic</span></div>
+<div class="kb-row kb-type"><span class="kb-label">Type</span>
+<span class="kb-spacer"></span>
+<span class="kb-view"><button class="kb-pill" data-view="timeline">Timeline</button><button class="kb-pill" data-view="grid">Grid</button></span>
+</div>
+</div>
+<div class="kb-list">
+<% for (const item of items) { %>
+<a class="kb-card" href="<%- item.path %>" data-topic="<%= item.topic || '' %>" data-type="<%= item.type || '' %>"<%= metadataAttrs(item) %>>
+<div class="kb-date"><%= item.date %></div>
+<div class="kb-thumb"<% if (item.image) { %> style="background-image:url('<%- item.image %>')"<% } %>></div>
+<div class="kb-body">
+<div class="kb-tags">
+<% if (item.topic) { %><span class="kb-tag topic"><%= item.topic %></span><% } %>
+<% if (item.type) { %><span class="kb-tag type"><%= item.type %></span><% } %>
+</div>
+<div class="kb-title"><%= item.title %></div>
+<% if (item.description) { %><div class="kb-desc"><%= item.description %></div><% } %>
+</div>
+</a>
+<% } %>
+</div>
+<div class="kb-empty" hidden>No posts match these filters yet.</div>
+```

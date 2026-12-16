@@ -1,0 +1,6 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+  // mark post pages before paint so they open as a window on the sky background
+  if (/^\/posts\/(?!index)/.test(location.pathname)) document.documentElement.classList.add('kb-post');
+</script>

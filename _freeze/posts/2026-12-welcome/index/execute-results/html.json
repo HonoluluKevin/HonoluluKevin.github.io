@@ -1,0 +1,12 @@
+{
+  "hash": "76d130e3e29baf964f2c613146942cca",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"Hello, world: how this blog works\"\ndate: 2026-12-16\ndescription: \"A first post to test the layout: a chart, a folded code block, and the Code & data section at the bottom.\"\ntopic: Stat theory\ntype: Sticky note\n---\n\nThis is a placeholder post so the site has something to show. Replace or delete it once the\nfirst real analysis is ready.\n\n## A small chart\n\nThe code that makes the chart below is folded. Click **Show code** to open it.\n\n::: {#cell-fig-normal .cell execution_count=1}\n``` {.python .cell-code}\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nrng = np.random.default_rng(7)\nx = rng.standard_normal(10_000)\n\nfig, ax = plt.subplots(figsize=(7, 3.2))\nax.hist(x, bins=60, color=\"#1F4FD1\")\nax.spines[[\"top\", \"right\"]].set_visible(False)\nax.set_xlabel(\"value\")\nax.set_ylabel(\"count\")\nplt.show()\n```\n\n::: {.cell-output .cell-output-display}\n![10,000 draws from a standard normal distribution.](index_files/figure-html/fig-normal-output-1.png){#fig-normal width=596 height=303}\n:::\n:::\n\n\n## Some math\n\nThe sample mean $\\bar{x} = \\frac{1}{n}\\sum_{i=1}^{n} x_i$ should land close to $0$,\nand the standard error shrinks like $\\sigma / \\sqrt{n}$.\n\n## Code & data {.appendix}\n\n- Code: [this post's source on GitHub](https://github.com/HonoluluKevin/HonoluluKevin.github.io/tree/main/posts/2026-12-welcome)\n- Data: simulated in the post, no download needed\n\n## References {.appendix}\n\n- Quarto documentation, <https://quarto.org/docs/websites/>\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

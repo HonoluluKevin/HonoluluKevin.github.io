@@ -1,0 +1,39 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+    - "posts/*/index.qmd"
+  resources:
+    - assets/site.js
+    - assets/liquid-chrome.js
+    - assets/chrome-bar.webp
+
+website:
+  title: "kevin's blog"
+  site-url: https://honolulukevin.github.io
+  favicon: assets/favicon.svg
+  page-navigation: false
+  search: false
+  navbar:
+    background: "#F7F4ED"
+    foreground: "#14181F"
+    left:
+      - text: Posts
+        href: index.qmd
+      - text: About / FAQ
+        href: about.qmd
+      - text: GitHub
+        href: https://github.com/HonoluluKevin
+
+format:
+  html:
+    theme: [assets/theme.scss]
+    toc: false
+    smooth-scroll: false
+    anchor-sections: false
+    include-in-header: assets/head.html
+    include-after-body: assets/body.html
+
+execute:
+  freeze: auto
