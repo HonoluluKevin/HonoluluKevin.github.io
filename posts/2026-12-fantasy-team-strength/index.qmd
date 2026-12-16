@@ -1,0 +1,194 @@
+---
+title: "Who's actually good in my fantasy league?"
+date: 2026-12-16
+description: "Eight weeks into the season, I fit a mixed model to separate real team strength from week-to-week noise. Spoiler: almost everyone is closer to average than the standings say."
+topic: Basketball
+type: Exploration
+---
+
+::: {.callout-note}
+## Work in progress
+This post is a first pass. The numbers will change as the season goes on, and a Bayesian
+version of the model is still to come.
+:::
+
+Every fantasy league has a team that looks unstoppable after a few weeks and a team that looks
+cursed. The question I wanted to answer is simple: **how much of that gap is real?** With only
+eight matchups per team, one hot week can move a team's average a lot. A model that knows how
+noisy weekly scores are should be more careful about who it calls good or bad.
+
+## The data
+
+Ten teams, eight weekly matchups, one number per team per week: total fantasy points.
+
+```{python}
+#| label: setup
+#| code-summary: "Show setup code"
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import statsmodels.formula.api as smf
+from itertools import combinations
+from scipy import stats
+from statsmodels.stats.multitest import multipletests
+
+BLUE, GRAY = "#1F4FD1", "#8A8F98"
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
+
+teams = pd.read_csv("data/teams.csv", dtype={"team_id": str})
+scores = pd.read_csv("data/scores.csv", dtype={"team_id": str, "opponent_id": str})
+scores = scores.merge(teams[["team_id", "team_name"]], on="team_id")
+grand_mean = scores["points"].mean()
+```
+
+```{python}
+#| label: fig-weeks
+#| fig-cap: "Each dot is one team's score in one week. Whole weeks shift up or down together."
+fig, ax = plt.subplots(figsize=(7, 3.4))
+jitter = np.random.default_rng(23).uniform(-0.15, 0.15, len(scores))
+ax.scatter(scores["matchup"] + jitter, scores["points"], s=18, color=BLUE, alpha=0.7)
+ax.axhline(grand_mean, color=GRAY, linestyle="--", linewidth=1)
+ax.set_xlabel("Matchup week")
+ax.set_ylabel("Points")
+plt.show()
+```
+
+Two things stand out. Scores swing by a couple hundred points from week to week for the same team,
+and some weeks are high or low for *everyone* (more games, injuries, schedule quirks). A fair
+comparison of teams has to account for both.
+
+## First try: just average each team
+
+The naive approach takes each team's mean and puts a 95% confidence interval around it using
+only that team's eight scores.
+
+```{python}
+#| label: fig-naive
+#| fig-cap: "Team averages with naive 95% intervals. The dashed line is the league average."
+v0 = (scores.groupby(["team_id", "team_name"])["points"]
+      .agg(avg="mean", sd="std", n="size").reset_index())
+v0["half"] = stats.t.ppf(0.975, v0["n"] - 1) * v0["sd"] / np.sqrt(v0["n"])
+v0 = v0.sort_values("avg")
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.errorbar(v0["avg"], v0["team_name"], xerr=v0["half"], fmt="o", capsize=4, color=GRAY)
+ax.axvline(grand_mean, color="black", linestyle="--", linewidth=1)
+ax.set_xlabel("Mean points per matchup")
+plt.show()
+```
+
+The intervals are wide and they overlap a lot. This approach also ignores that whole weeks move
+together, and it treats each team as if we knew nothing about the others.
+
+## A better model: team strength as a random effect
+
+<!-- TODO: explain in plain words why a random effect "borrows strength" across teams. -->
+
+I model the score of team $t$ in week $w$ as
+
+$$
+y_{tw} = \mu + \beta_w + u_t + \varepsilon_{tw},
+\qquad u_t \sim \mathcal{N}(0, \tau^2),
+\qquad \varepsilon_{tw} \sim \mathcal{N}(0, \sigma^2).
+$$
+
+- $\beta_w$ is a fixed effect for each week, so a high-scoring week lifts everyone.
+- $u_t$ is the team's true strength above or below average. It's a *random* effect: teams are
+  treated as draws from one league-wide distribution with spread $\tau$.
+- $\varepsilon_{tw}$ is the week-to-week noise, with spread $\sigma$.
+
+```{python}
+#| label: fit
+fit = smf.mixedlm("points ~ C(matchup)", scores, groups=scores["team_id"]).fit()
+
+tau2, sigma2, n_wk = fit.cov_re.iloc[0, 0], fit.scale, 8
+icc = tau2 / (tau2 + sigma2)
+lam = tau2 / (tau2 + sigma2 / n_wk)
+se_blup = np.sqrt(lam * sigma2 / n_wk)
+se_diff = np.sqrt(2 * lam * sigma2 / n_wk)
+
+pd.DataFrame({
+    "Quantity": ["Team spread τ", "Weekly noise σ", "ICC", "Shrinkage λ", "SE of a team's strength"],
+    "Value": [np.sqrt(tau2), np.sqrt(sigma2), icc, lam, se_blup],
+}).style.hide(axis="index").format({"Value": "{:.2f}"})
+```
+
+The weekly noise (about `{python} f"{np.sqrt(sigma2):.0f}"` points) is bigger than the
+spread between teams (about `{python} f"{np.sqrt(tau2):.0f}"` points). Only about
+`{python} f"{icc:.0%}"` of the variation in a single week's score comes from which team it is.
+
+## Shrinkage: pulling extreme teams toward the middle
+
+The model's estimate of each team's strength (the BLUP) is the raw deviation from average,
+multiplied by a shrinkage factor:
+
+$$
+\hat u_t = \lambda \,(\bar y_t - \bar y), \qquad \lambda = \frac{\tau^2}{\tau^2 + \sigma^2 / n}.
+$$
+
+Here $\lambda$ comes out to about `{python} f"{lam:.2f}"`, so each team's raw gap from average is
+cut by roughly `{python} f"{1 - lam:.0%}"`.
+
+```{python}
+#| label: fig-shrink
+#| fig-cap: "Gray x: raw deviation from the league average. Blue: the model's shrunk estimate with a 95% interval."
+blups = pd.Series({k: v.iloc[0] for k, v in fit.random_effects.items()}, name="blup")
+v2 = v0.set_index("team_id").join(blups).reset_index()
+v2["raw_dev"] = v2["avg"] - grand_mean
+v2 = v2.sort_values("blup")
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.errorbar(v2["blup"], v2["team_name"], xerr=1.96 * se_blup,
+            fmt="o", capsize=4, color=BLUE, label="model estimate")
+ax.scatter(v2["raw_dev"], v2["team_name"], marker="x", color=GRAY, zorder=3, label="raw")
+ax.axvline(0, color="black", linestyle="--", linewidth=1)
+ax.set_xlabel("Points per week vs. league average")
+ax.legend(loc="lower right", frameon=False)
+plt.show()
+```
+
+<!-- TODO: a sentence or two on each notable team once the season is further along. -->
+
+Most teams' intervals cross zero: after eight weeks we can't tell them apart from an average
+team. MotorCade is the clear exception on the low side, and a few teams lean positive.
+
+## Which teams are really different from each other?
+
+With 10 teams there are 45 possible head-to-head comparisons. Test all of them at the 5% level
+and you'd expect a couple of "significant" gaps by luck alone, so I use a Bonferroni correction.
+
+```{python}
+#| label: tbl-pairs
+#| tbl-cap: "The largest gaps between teams. A pair counts as different only if it survives Bonferroni."
+rows = []
+for (_, a), (_, b) in combinations(v2.iterrows(), 2):
+    gap = b["blup"] - a["blup"]
+    rows.append({"Stronger": b["team_name"], "Weaker": a["team_name"], "Gap": gap,
+                 "p": 2 * stats.norm.sf(abs(gap) / se_diff)})
+pairs = pd.DataFrame(rows)
+pairs["Bonferroni p"] = multipletests(pairs["p"], method="bonferroni")[1]
+pairs["Different?"] = np.where(pairs["Bonferroni p"] < 0.05, "yes", "")
+n_sig = (pairs["Bonferroni p"] < 0.05).sum()
+pval = lambda x: "< 0.001" if x < 0.001 else f"{x:.3f}"
+(pairs.sort_values("Gap", ascending=False).head(10)
+      .style.hide(axis="index")
+      .format({"Gap": "{:.0f}", "p": pval, "Bonferroni p": pval}))
+```
+
+Only `{python} int(n_sig)` of the 45 pairs pass, and every one of them involves MotorCade.
+
+## What's next
+
+- **A Bayesian version** of the same model, to get full uncertainty about $\tau$ instead of a single estimate.
+- **Rerun as the season goes on.** More weeks means less shrinkage and tighter intervals.
+- **Luck vs. skill in the standings:** compare each team's record to what its strength predicts.
+
+## Code & data {.appendix}
+
+- Code: click **Show code** above each chart.
+- Data: private league data, not shared yet.
+
+## References {.appendix}
+
+- Gelman & Hill, *Data Analysis Using Regression and Multilevel/Hierarchical Models*, 2007.
+- statsmodels `MixedLM` documentation, <https://www.statsmodels.org/stable/mixed_linear.html>

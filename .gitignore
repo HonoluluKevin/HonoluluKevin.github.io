@@ -5,3 +5,7 @@
 __pycache__/
 .venv/
 .DS_Store
+
+# Private league data: used to render posts locally, never committed.
+# The rendered results are saved in _freeze/, so GitHub doesn't need these files.
+posts/*/data/
