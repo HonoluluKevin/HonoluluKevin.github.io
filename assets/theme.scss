@@ -126,8 +126,6 @@ body { -webkit-font-smoothing: antialiased; }
 }
 
 // ---------- post page: the "window" ----------
-html.kb-post body { background: linear-gradient(180deg, #BFDDF7 0%, #D6E9FA 45%, #EAF4FD 100%) fixed; }
-html.kb-post .navbar { background: #fff !important; }
 .kb-window {
   max-width: 1120px; margin: 24px auto 72px; background: #fff;
   border: 1px solid var(--ink); box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #A7AEBA, 6px 6px 0 rgba(20,24,31,.14);
@@ -136,7 +134,6 @@ html.kb-post .navbar { background: #fff !important; }
 html.kb-post #quarto-content { margin-top: 0 !important; padding-top: 8px; }
 html.kb-post #quarto-appendix { margin: 0 !important; }
 html.kb-post #quarto-sidebar, html.kb-post #quarto-sidebar-glass { display: none; }
-html.kb-post .navbar { background: #fff !important; }
 
 .kb-bar {
   position: sticky; top: 0; z-index: 20; overflow: hidden;
