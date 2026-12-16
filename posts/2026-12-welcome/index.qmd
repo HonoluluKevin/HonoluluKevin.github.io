@@ -1,0 +1,45 @@
+---
+title: "Hello, world: how this blog works"
+date: 2026-12-16
+description: "A first post to test the layout: a chart, a folded code block, and the Code & data section at the bottom."
+topic: Stat theory
+type: Sticky note
+---
+
+This is a placeholder post so the site has something to show. Replace or delete it once the
+first real analysis is ready.
+
+## A small chart
+
+The code that makes the chart below is folded. Click **Show code** to open it.
+
+```{python}
+#| label: fig-normal
+#| fig-cap: "10,000 draws from a standard normal distribution."
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(7)
+x = rng.standard_normal(10_000)
+
+fig, ax = plt.subplots(figsize=(7, 3.2))
+ax.hist(x, bins=60, color="#1F4FD1")
+ax.spines[["top", "right"]].set_visible(False)
+ax.set_xlabel("value")
+ax.set_ylabel("count")
+plt.show()
+```
+
+## Some math
+
+The sample mean $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$ should land close to $0$,
+and the standard error shrinks like $\sigma / \sqrt{n}$.
+
+## Code & data {.appendix}
+
+- Code: [this post's source on GitHub](https://github.com/HonoluluKevin/HonoluluKevin.github.io/tree/main/posts/2026-12-welcome)
+- Data: simulated in the post, no download needed
+
+## References {.appendix}
+
+- Quarto documentation, <https://quarto.org/docs/websites/>

@@ -1,0 +1,20 @@
+---
+title: "About / FAQ"
+---
+
+## About
+
+Hi, I'm Kevin. This is where I put data projects: explorations, tools, longer statistical write-ups,
+quick "sticky note" ideas, and questions I'm curious about. Topics wander between basketball, finance,
+culture, history, law, stat theory, and personal finance.
+
+## FAQ
+
+**Where is the code?**
+Every post links its code and data at the bottom, under *Code & data*.
+
+**Can I reuse something?**
+Yes, with a link back. Check each post's data source for its own license.
+
+**How do I reach you?**
+Through [GitHub](https://github.com/HonoluluKevin).

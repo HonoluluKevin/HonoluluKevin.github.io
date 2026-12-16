@@ -1,0 +1,5 @@
+# Python packages the posts need. Add a line here when a post imports something new.
+jupyter
+numpy
+pandas
+matplotlib

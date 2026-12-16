@@ -1,0 +1,12 @@
+# Settings shared by every post in this folder.
+template-partials:
+  - ../assets/title-block.html
+toc: true
+toc-title: "On this page"
+toc-location: right
+code-fold: true
+code-summary: "Show code"
+code-tools: false
+appendix-style: default
+citation-location: document
+date-format: "YYYY-MM-DD"

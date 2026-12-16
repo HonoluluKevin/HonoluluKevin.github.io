@@ -1,0 +1,17 @@
+---
+title: "Posts"
+title-block-style: none
+listing:
+  id: posts
+  contents: posts
+  sort: "date desc"
+  type: default
+  template: assets/listing.ejs
+  date-format: "YYYY-MM-DD"
+  fields: [title, date, description, image, topic, type]
+page-layout: full
+title-block-banner: false
+---
+
+::: {#posts}
+:::
