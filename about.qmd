@@ -4,7 +4,7 @@ title: "About"
 
 ## About
 
-This is my personal site to store some analyses I develop into questions and topics which I find interesting. Contact on github. 
+This is my personal site documenting my good faith efforts to explore some interesting questions through statistics. Though I try not to, eventual mistakes will be likely. But, in the aggregate, I hope to make my models less wrong over time. 
 
 
 
