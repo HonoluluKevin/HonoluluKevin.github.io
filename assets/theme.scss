@@ -105,6 +105,8 @@ body { -webkit-font-smoothing: antialiased; }
   // a post image is multiplied into the topic tint, so white chart backgrounds take the topic color
   background-blend-mode: multiply; position: relative;
 }
+// keep a margin of tint (about 15% on each side) around a post image instead of filling the box
+.kb-thumb.has-img { background-size: auto 70%; }
 .kb-thumb.has-img::after {
   // light wash of the topic accent over the picture, so color coding still reads at a glance
   content: ""; position: absolute; inset: 0; background: var(--accent, transparent); opacity: .14; pointer-events: none;
