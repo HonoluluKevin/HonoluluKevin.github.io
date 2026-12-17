@@ -4,6 +4,7 @@ date: 2026-12-16
 description: "Eight weeks into the season, I fit a mixed model to separate real team strength from week-to-week noise. Spoiler: almost everyone is closer to average than the standings say."
 topic: Basketball
 type: Exploration
+image: index_files/figure-html/fig-weeks-output-1.png
 ---
 
 ::: {.callout-note}
