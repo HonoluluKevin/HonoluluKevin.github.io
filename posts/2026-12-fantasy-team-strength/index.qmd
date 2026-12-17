@@ -1,5 +1,5 @@
 ---
-title: "Who's actually good in my fantasy league?"
+title: "[WIP] Who's actually good in my fantasy league?"
 date: 2026-12-16
 description: "Eight weeks into the season, I fit a mixed model to separate real team strength from week-to-week noise. Spoiler: almost everyone is closer to average than the standings say."
 topic: Basketball
