@@ -102,6 +102,14 @@ body { -webkit-font-smoothing: antialiased; }
 .kb-date { font-family: var(--mono); font-size: 12px; color: var(--muted); padding-top: 2px; }
 .kb-thumb {
   height: 92px; background: var(--tint, #F1F3F6) center / cover no-repeat; border: 1px solid var(--line);
+  // a post image is multiplied into the topic tint, so white chart backgrounds take the topic color
+  background-blend-mode: multiply; position: relative;
+}
+// keep a margin of tint (about 15% on each side) around a post image instead of filling the box
+.kb-thumb.has-img { background-size: auto 70%; }
+.kb-thumb.has-img::after {
+  // light wash of the topic accent over the picture, so color coding still reads at a glance
+  content: ""; position: absolute; inset: 0; background: var(--accent, transparent); opacity: .14; pointer-events: none;
 }
 .kb-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .kb-tags { display: flex; gap: 6px; flex-wrap: wrap; }

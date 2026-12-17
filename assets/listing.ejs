@@ -12,7 +12,7 @@
 <% for (const item of items) { %>
 <a class="kb-card" href="<%- item.path %>" data-topic="<%= item.topic || '' %>" data-type="<%= item.type || '' %>"<%= metadataAttrs(item) %>>
 <div class="kb-date"><%= item.date %></div>
-<div class="kb-thumb"<% if (item.image) { %> style="background-image:url('<%- item.image %>')"<% } %>></div>
+<div class="kb-thumb<% if (item.image) { %> has-img<% } %>"<% if (item.image) { %> style="background-image:url('<%- item.image %>')"<% } %>></div>
 <div class="kb-body">
 <div class="kb-tags">
 <% if (item.topic) { %><span class="kb-tag topic"><%= item.topic %></span><% } %>
