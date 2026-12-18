@@ -197,7 +197,7 @@ With 10 teams, there are 45 possible head-to-head comparisons we can make with r
 
 ```{python}
 #| label: tbl-pairs
-#| tbl-cap: "A table of largest gaps between teams where the team labelled "Stronger" has higher PF than the one labelled "Weaker." We then judge whether the difference is 'significant' according to the p-val < bonferroni threshold."
+#| tbl-cap: "A table of the largest gaps between teams, where the team labelled 'Stronger' has higher PF than the one labelled 'Weaker'. We then judge whether the difference is 'significant' according to the p-value < Bonferroni threshold."
 rows = []
 for (_, a), (_, b) in combinations(v2.iterrows(), 2):
     gap = b["blup"] - a["blup"]
