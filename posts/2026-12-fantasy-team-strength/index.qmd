@@ -86,13 +86,13 @@ only that team's eight scores.
 ```{python}
 #| label: fig-naive
 #| fig-cap: "Team averages with naive 95% intervals. The dashed line is the league average."
-v0 = (scores.groupby(["team_id", "team_name"])["points"]
+team_means = (scores.groupby(["team_id", "team_name"])["points"]
       .agg(avg="mean", sd="std", n="size").reset_index())
-v0["half"] = stats.t.ppf(0.975, v0["n"] - 1) * v0["sd"] / np.sqrt(v0["n"])
-v0 = v0.sort_values("avg")
+team_means["half"] = stats.t.ppf(0.975, team_means["n"] - 1) * team_means["sd"] / np.sqrt(team_means["n"])
+team_means = team_means.sort_values("avg")
 
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.errorbar(v0["avg"], v0["team_name"], xerr=v0["half"], fmt="o", capsize=4, color=BLUE)
+ax.errorbar(team_means["avg"], team_means["team_name"], xerr=team_means["half"], fmt="o", capsize=4, color=BLUE)
 ax.axvline(grand_mean, color="black", linestyle="--", linewidth=1)
 ax.set_xlabel("Mean points per matchup")
 plt.show()
@@ -106,17 +106,17 @@ together, and it treats each team as if we knew nothing about the others.
 I model the score of team $t$ in week $w$ as
 
 $$
-y_{tw} = \mu + \beta_w + u_t + \varepsilon_{tw},
-\qquad u_t \sim \mathcal{N}(0, \tau^2),
+y_{tw} = \mu + \alpha_t + \gamma_w + \varepsilon_{tw},
+\qquad \alpha_t \sim \mathcal{N}(0, \tau^2),
 \qquad \varepsilon_{tw} \sim \mathcal{N}(0, \sigma^2).
 $$
 
 - $y_{tw}$ is team $t$'s score in week $w$.
 - $\mu$ is the average points scored over all teams and weeks.
-- $\beta_w$ is a fixed effect for each week. the idea is that the effect of league wide games 
-  volume within a week is captured here (e.g., weeks where few games were played, weeks with only 6 days).
-- $u_t$ is the team's true strength above or below average. It's a *random* effect: teams are 
+- $\alpha_t$ is the team's true strength above or below average. It's a *random* effect: teams are 
   treated as draws from one league-wide distribution with variance $\tau^2$.
+- $\gamma_w$ is a fixed effect for each week. The idea is that the effect of league-wide game 
+  volume within a week is captured here (e.g., weeks where few games were played, weeks with only 6 days).
 - $\varepsilon_{tw}$ is the week-to-week noise, with variance $\sigma^2$.
 
 The overall idea is that our estimate of interest is the random effect term measuring differences between teams, while we also add a fixed effect to "deal with" variations across weeks 1-8. 
@@ -163,7 +163,7 @@ The model's estimate of each team's strength (the BLUP) is the raw deviation fro
 multiplied by a shrinkage factor:
 
 $$
-\hat u_t = \lambda \,(\bar y_t - \bar y), \qquad \lambda = \frac{\tau^2}{\tau^2 + \sigma^2 / n}.
+\hat \alpha_t = \lambda \,(\bar y_t - \bar y), \qquad \lambda = \frac{\tau^2}{\tau^2 + \sigma^2 / n}.
 $$
 
 Here $\lambda$ comes out to about `{python} f"{lam:.2f}"`, so each team's raw gap from average is
@@ -173,14 +173,14 @@ cut by roughly `{python} f"{1 - lam:.0%}"`.
 #| label: fig-shrink
 #| fig-cap: "Gray x: raw deviation from the league average. Blue: the model's shrunk estimate with a 95% interval."
 blups = pd.Series({k: v.iloc[0] for k, v in fit.random_effects.items()}, name="blup")
-v2 = v0.set_index("team_id").join(blups).reset_index()
-v2["raw_dev"] = v2["avg"] - grand_mean
-v2 = v2.sort_values("blup")
+team_effects = team_means.set_index("team_id").join(blups).reset_index()
+team_effects["raw_dev"] = team_effects["avg"] - grand_mean
+team_effects = team_effects.sort_values("blup")
 
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.errorbar(v2["blup"], v2["team_name"], xerr=1.96 * se_blup,
+ax.errorbar(team_effects["blup"], team_effects["team_name"], xerr=1.96 * se_blup,
             fmt="o", capsize=4, color=BLUE, label="model estimate")
-ax.scatter(v2["raw_dev"], v2["team_name"], marker="x", color=GRAY, zorder=3, label="raw")
+ax.scatter(team_effects["raw_dev"], team_effects["team_name"], marker="x", color=GRAY, zorder=3, label="raw")
 ax.axvline(0, color="black", linestyle="--", linewidth=1)
 ax.set_xlabel("Points per week vs. league average")
 ax.legend(loc="upper left", frameon=False)
@@ -199,7 +199,7 @@ With 10 teams, there are 45 possible head-to-head comparisons we can make with r
 #| label: tbl-pairs
 #| tbl-cap: "A table of the largest gaps between teams, where the team labelled 'Stronger' has higher PF than the one labelled 'Weaker'. We then judge whether the difference is 'significant' according to the p-value < Bonferroni threshold."
 rows = []
-for (_, a), (_, b) in combinations(v2.iterrows(), 2):
+for (_, a), (_, b) in combinations(team_effects.iterrows(), 2):
     gap = b["blup"] - a["blup"]
     rows.append({"Stronger": b["team_name"], "Weaker": a["team_name"], "Gap": gap,
                  "p": 2 * stats.norm.sf(abs(gap) / se_diff)})
