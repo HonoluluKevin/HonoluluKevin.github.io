@@ -35,6 +35,9 @@ from statsmodels.stats.multicomp import pairwise_tukeyhsd
 import pymc as pm
 import bambi as bmb
 
+from itertools import combinations
+from statsmodels.stats.multitest import multipletests
+
 BLUE, GRAY = "#1F4FD1", "#8A8F98"
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 
