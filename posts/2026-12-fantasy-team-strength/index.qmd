@@ -112,7 +112,8 @@ y_{tw} = \mu + \alpha_t + \gamma_w + \varepsilon_{tw},
 $$
 
 - $y_{tw}$ is team $t$'s score in week $w$.
-- $\mu$ is the average points scored over all teams and weeks.
+- $\mu$ is the average points scored over all teams and weeks. The week effects are constrained to sum to zero, 
+  $\sum_{w} \gamma_w = 0$, so $\mu$ is the league-wide average and each $\gamma_w$ is how far week $w$ ran above or below it.
 - $\alpha_t$ is the team's true strength above or below average. It's a *random* effect: teams are 
   treated as draws from one league-wide distribution with variance $\tau^2$.
 - $\gamma_w$ is a fixed effect for each week. The idea is that the effect of league-wide game 
@@ -133,7 +134,7 @@ The overall idea is that our estimate of interest is the random effect term meas
 
 ```{python}
 #| label: fit
-fit = smf.mixedlm("points ~ C(matchup)", scores, groups=scores["team_id"]).fit()
+fit = smf.mixedlm("points ~ C(matchup, Sum)", scores, groups=scores["team_id"]).fit()
 print(fit.summary())
 
 tau2, sigma2, n_wk = fit.cov_re.iloc[0, 0], fit.scale, 8
@@ -215,11 +216,17 @@ pval = lambda x: "< 0.001" if x < 0.001 else f"{x:.3f}"
 
 Only `{python} int(n_sig)` of the 45 pairs are significant at this threshold, and every one of them involves MotorCade. AKA motorcade sucks, but everyone else is not significantly distinct in performance. 
 
-## What's next
+## Bayesian Hierearchical Approach
 
-- **A Bayesian version** of the same model, to get full uncertainty about $\tau$ instead of a single estimate.
-- **Rerun as the season goes on.** More weeks means less shrinkage and tighter intervals.
-- **Luck vs. skill in the standings:** compare each team's record to what its strength predicts.
+With the model so far, we create a point estimate for $\alpha_t$, the differences in team "strength," along with prediction intervals which allow for direct comparisons between teams. However, one feature of this model is that it creates just one point estimate for $\tau$ and $\sigma$. Following a Bayesian procedure such as the Spotify example in chapter 16 of Bayes Rules would instead set a prior distribution for these quantities, and generate a posterior distribution from which we might get a better sense of how likely certain values are. In particular, the output of interest would be to assign "probabilities" for head to head comparisons of teams' $\alpha_t$ estimates (e.g., $P(\alpha_A > \alpha_B)$, the probability that team A is better than team B).
+
+### Priors: 
+
+I selected weakly informative priors for this approach. For 
+- $\tau$: 
+- $\sigma$:
+- $\mu$: normal, N(750, 250^2)
+- $\gamma_w$: normal, N()
 
 ## Code & data {.appendix}
 
