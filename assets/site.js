@@ -34,10 +34,19 @@
       hit(t + 0.085, 0.03, 'bandpass', 1750, 3.5, 0.22);    // key returning
     } catch (e) {}
   }
-  // only buttons and filters click, not the rest of the page
+  // only buttons, filters and post cards click, not the rest of the page
   doc.addEventListener('pointerdown', function (e) {
-    var el = e.target.closest && e.target.closest('button, .kb-btn, .navbar .nav-link');
+    var el = e.target.closest && e.target.closest('button, .kb-btn, .navbar .nav-link, .kb-card');
     if (el && !el.hasAttribute('data-nosound')) click();
+  });
+  // post cards open a new page, which would cut the click off, so wait a beat before leaving.
+  // new-tab clicks (ctrl/cmd/shift/middle) go straight through.
+  doc.addEventListener('click', function (e) {
+    var card = e.target.closest && e.target.closest('a.kb-card');
+    if (!card || !soundOn() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.detail === 0) click();   // Enter key on a focused card: no pointerdown fired
+    e.preventDefault();
+    setTimeout(function () { location.href = card.href; }, 110);
   });
 
   // ---------- sound toggle (top right) ----------
