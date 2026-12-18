@@ -10,9 +10,9 @@ project:
     - assets/chrome-bar.webp
 
 website:
-  title: "kevin's blog"
+  title: "k.huang"
   site-url: https://honolulukevin.github.io
-  favicon: assets/favicon-star.svg
+  favicon: assets/favicon-github.svg
   page-navigation: false
   search: false
   navbar:
