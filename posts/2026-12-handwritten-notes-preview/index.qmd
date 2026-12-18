@@ -1,35 +1,21 @@
 ---
 title: "[Preview] Handwritten notes: the fantasy model setup"
 date: 2026-12-17
-description: "A test of posting my handwritten derivation as-is: the scan is cleaned up and traced into crisp vector ink instead of being retyped."
+description: "My handwritten derivation for the fantasy league model, posted as I wrote it: the scan is cleaned up and traced into crisp vector ink instead of being retyped."
 topic: Stat theory
 type: Sticky note
 draft: true
-resources:
-  - "*.svg"
 ---
 
-```{=html}
-<style>
-.handwriting { margin: 1.25rem 0 2rem; border: 0 !important; }
-.handwriting img { width: 100%; height: auto; display: block; }
-.handwriting figcaption { font-family: var(--mono, monospace); font-size: 12px; color: #6B7380; margin-top: .5rem; }
-</style>
-```
-
 These are my working notes for the [fantasy league model](../2026-12-fantasy-team-strength/index.qmd),
-posted the way I wrote them. The page was photographed, the paper and shadows were removed, and the
-pencil strokes were traced into vector shapes, so the writing stays sharp at any zoom level.
+posted the way I wrote them.
 
 ## The model
 
-<figure class="handwriting">
-<img src="notes-1-model.svg" alt="Handwritten notes. Idea: to evaluate the comparative performance of fantasy teams, fit a linear mixed model with fixed and random components over the first 8 matchups. Model: y_tw = mu + alpha_t + gamma_w + epsilon_tw, with alpha_t iid N(0, tau squared), epsilon_tw iid N(0, sigma squared), alpha_t independent of epsilon_tw. t indexes teams 1 to 10, w indexes weeks 1 to 8. y_tw is team t's points in matchup w; mu is the grand mean; alpha_t is a random term for between-team differences; gamma_w is a fixed term for each week's league-wide scoring. Side note: we treat the 10 teams as unknown and exchangeable before observing 8 weeks.">
-</figure>
+![](handwritten/model-setup-p1-1.svg){.handwriting fig-alt="Handwritten notes. Idea: to evaluate the comparative performance of fantasy teams, fit a linear mixed model with fixed and random components over the first 8 matchups. Model: y_tw = mu + alpha_t + gamma_w + epsilon_tw, with alpha_t iid N(0, tau squared), epsilon_tw iid N(0, sigma squared), alpha_t independent of epsilon_tw. t indexes teams 1 to 10, w indexes weeks 1 to 8. y_tw is team t's points in matchup w; mu is the grand mean; alpha_t is a random term for between-team differences; gamma_w is a fixed term for each week's league-wide scoring. We treat the 10 teams as unknown and exchangeable before observing 8 weeks."}
 
-## Step 1: each team's deviation from the league
+## Separating signal from noise
 
-<figure class="handwriting">
-<img src="notes-2-deviation.svg" alt="Handwritten derivation. y-bar t-dot, the average weekly scoring of team t, equals mu + alpha_t + gamma-bar + epsilon-bar t-dot. y-bar dot-dot, the grand mean, equals mu + alpha-bar + gamma-bar + epsilon-bar dot-dot. Their difference, the average scoring of team t minus the average scoring of all 10 teams over 8 weeks, equals (alpha_t minus alpha-bar) plus (epsilon-bar t-dot minus epsilon-bar), called d_t. Note: mu and gamma-bar cancel and do not impact future calculations.">
-<figcaption>From page 1 of my notes.</figcaption>
-</figure>
+![](handwritten/model-setup-p1-2.svg){.handwriting fig-alt="Handwritten derivation. Step 1: each team's average minus the grand mean equals (alpha_t minus alpha-bar) plus (epsilon-bar t minus epsilon-bar), called d_t, roughly alpha_t plus epsilon-bar t: signal plus noise. Step 2: alpha_t is N(0, tau squared) and epsilon-bar t is N(0, sigma squared over n), so Var(d_t) = tau squared + sigma squared over n, and Cov(alpha_t, d_t) = tau squared. Step 3: (alpha_t, d_t) is bivariate normal, since any linear combination of them is a combination of independent normals."}
+
+![](handwritten/model-setup-p2-1.svg){.handwriting fig-alt="Handwritten derivation, continued. Using the conditional normal formula, E[alpha_t given d_t] = tau squared over (tau squared + sigma squared over n) times d_t, and Var(alpha_t given d_t) = lambda times sigma squared over n, where lambda = tau squared over (tau squared + sigma squared over n) is the share of the observed variance in d_t that is real. Step 4: the model in matrix form, y = X beta + Z b + epsilon, with X the week design matrix, Z the 80 by 10 team indicator matrix, beta the week effects, and b the 10 team effects alpha_1 to alpha_10."}

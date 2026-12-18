@@ -1,0 +1,5 @@
+# Packages for tools/digitize_handwriting.py (not needed to build the site)
+numpy>=2.0
+opencv-python-headless>=4.9
+pymupdf>=1.24
+potracer==0.0.4
