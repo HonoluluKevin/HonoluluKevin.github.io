@@ -179,6 +179,9 @@ html.kb-post main.content p { font-size: 16px; line-height: 1.65; color: #262C36
 
 // figures and code
 figure, .quarto-figure { border: 1px solid var(--line); }
+// handwritten notes made by tools/digitize_handwriting.py: no frame, full column width
+img.handwriting { display: block; width: 100%; height: auto; margin: 20px 0 32px; }
+figure:has(img.handwriting), .quarto-figure:has(img.handwriting) { border: 0; }
 figcaption { border-top: 1px solid var(--line); padding: 8px 12px; font-size: 13px; color: var(--muted); }
 div.sourceCode, pre.sourceCode { border: 1px solid var(--line) !important; background: #F6F7F9 !important; }
 details.code-fold summary { font-family: var(--mono); font-size: 12px; color: var(--ink); }

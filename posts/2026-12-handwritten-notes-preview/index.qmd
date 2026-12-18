@@ -1,0 +1,21 @@
+---
+title: "[Preview] Handwritten notes: the fantasy model setup"
+date: 2026-12-17
+description: "My handwritten derivation for the fantasy league model, posted as I wrote it: the scan is cleaned up and traced into crisp vector ink instead of being retyped."
+topic: Stat theory
+type: Sticky note
+draft: true
+---
+
+These are my working notes for the [fantasy league model](../2026-12-fantasy-team-strength/index.qmd),
+posted the way I wrote them.
+
+## The model
+
+![](handwritten/model-setup-p1-1.svg){.handwriting fig-alt="Handwritten notes. Idea: to evaluate the comparative performance of fantasy teams, fit a linear mixed model with fixed and random components over the first 8 matchups. Model: y_tw = mu + alpha_t + gamma_w + epsilon_tw, with alpha_t iid N(0, tau squared), epsilon_tw iid N(0, sigma squared), alpha_t independent of epsilon_tw. t indexes teams 1 to 10, w indexes weeks 1 to 8. y_tw is team t's points in matchup w; mu is the grand mean; alpha_t is a random term for between-team differences; gamma_w is a fixed term for each week's league-wide scoring. We treat the 10 teams as unknown and exchangeable before observing 8 weeks."}
+
+## Separating signal from noise
+
+![](handwritten/model-setup-p1-2.svg){.handwriting fig-alt="Handwritten derivation. Step 1: each team's average minus the grand mean equals (alpha_t minus alpha-bar) plus (epsilon-bar t minus epsilon-bar), called d_t, roughly alpha_t plus epsilon-bar t: signal plus noise. Step 2: alpha_t is N(0, tau squared) and epsilon-bar t is N(0, sigma squared over n), so Var(d_t) = tau squared + sigma squared over n, and Cov(alpha_t, d_t) = tau squared. Step 3: (alpha_t, d_t) is bivariate normal, since any linear combination of them is a combination of independent normals."}
+
+![](handwritten/model-setup-p2-1.svg){.handwriting fig-alt="Handwritten derivation, continued. Using the conditional normal formula, E[alpha_t given d_t] = tau squared over (tau squared + sigma squared over n) times d_t, and Var(alpha_t given d_t) = lambda times sigma squared over n, where lambda = tau squared over (tau squared + sigma squared over n) is the share of the observed variance in d_t that is real. Step 4: the model in matrix form, y = X beta + Z b + epsilon, with X the week design matrix, Z the 80 by 10 team indicator matrix, beta the week effects, and b the 10 team effects alpha_1 to alpha_10."}
