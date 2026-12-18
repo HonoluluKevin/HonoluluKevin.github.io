@@ -12,7 +12,6 @@ project:
 website:
   title: "k.huang"
   site-url: https://honolulukevin.github.io
-  favicon: assets/favicon-github.svg
   page-navigation: false
   search: false
   navbar:
