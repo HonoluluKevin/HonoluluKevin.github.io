@@ -48,6 +48,17 @@ grand_mean = scores["points"].mean()
 ```
 
 ```{python}
+# group by team_id, then average by the score, 
+basic_stats = scores.groupby("team_id").agg(
+    avg_pts = pd.NamedAgg(column= "points", aggfunc= "mean"),
+    st_dev = pd.NamedAgg(column= "points", aggfunc= "std")
+)
+
+team_stats = basic_stats.reset_index().merge(teams[["team_id", "team_name"]], how = "left", on = "team_id")[["team_id", "team_name", "avg_pts", "st_dev"]]
+team_stats
+```
+
+```{python}
 #| label: fig-weeks
 #| fig-cap: "Weekly scores by team through week 8, each dot is one team's score in one week."
 fig, ax = plt.subplots(figsize=(8, 3.6))
@@ -65,6 +76,7 @@ ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize
 plt.show()
 ```
 We see that scores swing by a couple hundred points within each week, but also that overall weeks themselves tend to be high or low for everyone. 
+
 
 ## First try: just average each team
 
@@ -107,8 +119,10 @@ $$
   treated as draws from one league-wide distribution with variance $\tau^2$.
 - $\varepsilon_{tw}$ is the week-to-week noise, with variance $\sigma^2$.
 
+The overall idea is that our estimate of interest is the random effect term measuring differences between teams, while we also add a fixed effect to "deal with" variations across weeks 1-8. 
+
 ::: {.callout-note collapse="true"}
-## Extra notes on model formulation (click to expand)
+## See extra notes on model formulation (click to expand)
  
 ![](handwritten/model-setup-p1-1.svg){.handwriting fig-alt="Handwritten notes: the model setup and notation."}
  
@@ -120,6 +134,7 @@ $$
 ```{python}
 #| label: fit
 fit = smf.mixedlm("points ~ C(matchup)", scores, groups=scores["team_id"]).fit()
+print(fit.summary())
 
 tau2, sigma2, n_wk = fit.cov_re.iloc[0, 0], fit.scale, 8
 icc = tau2 / (tau2 + sigma2)
@@ -132,6 +147,11 @@ pd.DataFrame({
     "Value": [np.sqrt(tau2), np.sqrt(sigma2), icc, lam, se_blup],
 }).style.hide(axis="index").format({"Value": "{:.2f}"})
 ```
+- **Team spread τ:** how far a typical team's true strength sits from league average, about `{python} f"{np.sqrt(tau2):.0f}"` points per week.
+- **Weekly noise σ:** how much one team's score bounces around from week to week, about `{python} f"{np.sqrt(sigma2):.0f}"` points.
+- **ICC:** the share of a single week's score explained by which team it is as opposed to "luck".
+- **Shrinkage λ:** how much of a team's raw gap from average the model believes is real.
+- **SE of a team's strength:** the uncertainty on each team's estimate, about ±`{python} f"{se_blup:.0f}"` points.
 
 The weekly noise (about `{python} f"{np.sqrt(sigma2):.0f}"` points) is bigger than the
 spread between teams (about `{python} f"{np.sqrt(tau2):.0f}"` points). Only about
