@@ -11,6 +11,12 @@ type: Article              # Article, Exploration, Tool, Sticky note, Question
 
 Opening paragraph.
 
+::: {.callout-note}
+## Work in progress
+This post is a first pass. The numbers will change as the season goes on, and a Bayesian
+version of the model is still to come.
+:::
+
 ## First section
 
 ```{python}

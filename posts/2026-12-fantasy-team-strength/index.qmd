@@ -1,37 +1,39 @@
 ---
-title: "[WIP] Who's actually good in my fantasy league?"
-date: 2026-12-16
-description: "Eight weeks into the season, I fit a mixed model to separate real team strength from week-to-week noise. Spoiler: almost everyone is closer to average than the standings say."
+title: "A Hierarchical Model for Estimating Fantasy BBall Team Strength"
+date: 2026-12-17
+description: "Trying to understand to what degree differences in team scoring in my fantasy basketball league can be considered signal vs. noise"
 topic: Basketball
 type: Exploration
 image: index_files/figure-html/fig-weeks-output-1.png
 ---
 
-::: {.callout-note}
-## Work in progress
-This post is a first pass. The numbers will change as the season goes on, and a Bayesian
-version of the model is still to come.
-:::
-
-Every fantasy league has a team that looks unstoppable after a few weeks and a team that looks
-cursed. The question I wanted to answer is simple: **how much of that gap is real?** With only
-eight matchups per team, one hot week can move a team's average a lot. A model that knows how
-noisy weekly scores are should be more careful about who it calls good or bad.
+I am currently eight weeks into a 10 team, weekly points NBA fantasy league. Each week, two teams match up. Players stats stack up into fantasy points and the team with more points at the end of the week wins. ESPN has this stat called points for (PF), calculating the total points each team has scored across all 8 weeks (so far). Naturally some teams have scored more or less than others in total points. The goal of this analysis is to answer **how much of that gap is real?**. With only 8 weeks and 10 teams, there is bound to be noise. I aim to use a linear mixed model, compare teams pairwise with a Bonferroni correction, and then try a Bayesian hierarchical model of the same structure.
 
 ## The data
 
-Ten teams, eight weekly matchups, one number per team per week: total fantasy points.
+The data consists of 10 teams, with each team having 8 matchups over the first 8 weeks. Within each matchup, each team has one number measurement: their total points. In total, there are 80 data points 8 per team. The figure below shows scoring in each week: 
 
 ```{python}
 #| label: setup
 #| code-summary: "Show setup code"
+# Core
 import numpy as np
 import pandas as pd
+
+# Plotting
 import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
-from itertools import combinations
+import seaborn as sns
+
+# Frequentist: ANOVA, Tukey, mixed models
 from scipy import stats
-from statsmodels.stats.multitest import multipletests
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from statsmodels.stats.anova import anova_lm
+from statsmodels.stats.multicomp import pairwise_tukeyhsd
+
+# Bayesian: hierarchical models
+import pymc as pm
+import bambi as bmb
 
 BLUE, GRAY = "#1F4FD1", "#8A8F98"
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
@@ -44,19 +46,22 @@ grand_mean = scores["points"].mean()
 
 ```{python}
 #| label: fig-weeks
-#| fig-cap: "Each dot is one team's score in one week. Whole weeks shift up or down together."
-fig, ax = plt.subplots(figsize=(7, 3.4))
+#| fig-cap: "Weekly scores by team through week 8, each dot is one team's score in one week."
+fig, ax = plt.subplots(figsize=(8, 3.6))
 jitter = np.random.default_rng(23).uniform(-0.15, 0.15, len(scores))
-ax.scatter(scores["matchup"] + jitter, scores["points"], s=18, color=BLUE, alpha=0.7)
+scores["x"] = scores["matchup"] + jitter
+
+colors = plt.cm.tab10.colors   # 10 distinct colors, one per team
+for color, (team, df) in zip(colors, scores.groupby("team_name")):
+    ax.scatter(df["x"], df["points"], s=22, color=color, alpha=0.85, label=team)
+
 ax.axhline(grand_mean, color=GRAY, linestyle="--", linewidth=1)
 ax.set_xlabel("Matchup week")
 ax.set_ylabel("Points")
+ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize=8)
 plt.show()
 ```
-
-Two things stand out. Scores swing by a couple hundred points from week to week for the same team,
-and some weeks are high or low for *everyone* (more games, injuries, schedule quirks). A fair
-comparison of teams has to account for both.
+We see that scores swing by a couple hundred points within each week, but also that overall weeks themselves tend to be high or low for everyone. 
 
 ## First try: just average each team
 
@@ -72,7 +77,7 @@ v0["half"] = stats.t.ppf(0.975, v0["n"] - 1) * v0["sd"] / np.sqrt(v0["n"])
 v0 = v0.sort_values("avg")
 
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.errorbar(v0["avg"], v0["team_name"], xerr=v0["half"], fmt="o", capsize=4, color=GRAY)
+ax.errorbar(v0["avg"], v0["team_name"], xerr=v0["half"], fmt="o", capsize=4, color=BLUE)
 ax.axvline(grand_mean, color="black", linestyle="--", linewidth=1)
 ax.set_xlabel("Mean points per matchup")
 plt.show()
@@ -81,9 +86,7 @@ plt.show()
 The intervals are wide and they overlap a lot. This approach also ignores that whole weeks move
 together, and it treats each team as if we knew nothing about the others.
 
-## A better model: team strength as a random effect
-
-<!-- TODO: explain in plain words why a random effect "borrows strength" across teams. -->
+## Model formulation: A mixed model with team effects as a random effect
 
 I model the score of team $t$ in week $w$ as
 
@@ -93,10 +96,23 @@ y_{tw} = \mu + \beta_w + u_t + \varepsilon_{tw},
 \qquad \varepsilon_{tw} \sim \mathcal{N}(0, \sigma^2).
 $$
 
-- $\beta_w$ is a fixed effect for each week, so a high-scoring week lifts everyone.
-- $u_t$ is the team's true strength above or below average. It's a *random* effect: teams are
-  treated as draws from one league-wide distribution with spread $\tau$.
-- $\varepsilon_{tw}$ is the week-to-week noise, with spread $\sigma$.
+- $y_{tw}$ is team $t$'s score in week $w$.
+- $\mu$ is the average points scored over all teams and weeks.
+- $\beta_w$ is a fixed effect for each week. the idea is that the effect of league wide games 
+  volume within a week is captured here (e.g., weeks where few games were played, weeks with only 6 days).
+- $u_t$ is the team's true strength above or below average. It's a *random* effect: teams are 
+  treated as draws from one league-wide distribution with variance $\tau^2$.
+- $\varepsilon_{tw}$ is the week-to-week noise, with variance $\sigma^2$.
+
+::: {.callout-note collapse="true"}
+## Extra notes on model formulation (click to expand)
+ 
+![](handwritten/model-setup-p1-1.svg){.handwriting fig-alt="Handwritten notes: the model setup and notation."}
+ 
+![](handwritten/model-setup-p1-2.svg){.handwriting fig-alt="Handwritten notes: splitting each team's average into signal plus noise."}
+ 
+![](handwritten/model-setup-p2-1.svg){.handwriting fig-alt="Handwritten notes: the shrinkage formula and the model in matrix form."}
+:::
 
 ```{python}
 #| label: fit
@@ -192,4 +208,4 @@ Only `{python} int(n_sig)` of the 45 pairs pass, and every one of them involves 
 ## References {.appendix}
 
 - Gelman & Hill, *Data Analysis Using Regression and Multilevel/Hierarchical Models*, 2007.
-- statsmodels `MixedLM` documentation, <https://www.statsmodels.org/stable/mixed_linear.html>
+- Alicia A. Johnson, Miles Q. Ott, Mine Dogucu, *Bayes Rules Chapter 16*, <https://www.bayesrulesbook.com/chapter-16>

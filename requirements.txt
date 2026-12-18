@@ -3,3 +3,9 @@ jupyter
 numpy
 pandas
 matplotlib
+seaborn
+scipy
+statsmodels
+pymc
+arviz
+bambi
