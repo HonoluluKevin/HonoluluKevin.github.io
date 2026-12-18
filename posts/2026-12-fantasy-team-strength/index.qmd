@@ -222,11 +222,12 @@ With the model so far, we create a point estimate for $\alpha_t$, the difference
 
 ### Priors: 
 
-I selected weakly informative priors for this approach. For 
-- $\tau$: 
-- $\sigma$:
-- $\mu$: normal, N(750, 250^2)
-- $\gamma_w$: normal, N()
+I selected weakly informative priors for this approach:
+
+- $\tau \sim \text{HalfNormal}(78)$: the scale is last season's mixed-model estimate, $\hat\tau \approx 77.9$.
+- $\sigma \sim \text{HalfNormal}(121)$: the scale is last season's mixed-model estimate, $\hat\sigma \approx 120.8$.
+- $\mu \sim \mathcal{N}(750,\ 250^2)$
+- $\gamma_w \sim \mathcal{N}(0,\ 150^2)$
 
 ## Code & data {.appendix}
 
