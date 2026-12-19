@@ -19,6 +19,8 @@ The data consists of 10 teams, with each team having 8 matchups over the first 8
 # Core
 import numpy as np
 import pandas as pd
+import logging
+logging.getLogger("pymc").setLevel(logging.ERROR)
 
 # Plotting
 import matplotlib.pyplot as plt
@@ -234,6 +236,7 @@ Some reasoning: mu and gamma get wide, weakly informative priors; the likelihood
 
 ```{python}
 #| label: bayes-fit
+#| warning: false
 priors = {
     "Intercept":       bmb.Prior("Normal", mu=750, sigma=250),     # mu
     "C(matchup, Sum)": bmb.Prior("Normal", mu=0, sigma=150),       # gamma_w
@@ -249,10 +252,58 @@ bayes_fit = bayes_model.fit(draws=2000, tune=1000, chains=4, cores=1,
 az.summary(bayes_fit, var_names=["Intercept", "1|team_name_sigma", "sigma"], round_to=1)
 ```
 
-## Code & data {.appendix}
+The estimates of interest are in the first column. They are very similar to the previous model. Now we generate a head to head grid comparing all teams: 
 
-- Code: click **Show code** above each chart.
-- Data: private league data, not shared yet.
+```{python}
+#| label: fig-h2h
+#| fig-cap: "Posterior probability that the team in row i is stronger than the team in column j."
+# team effects: one row per posterior draw (8,000), one column per team
+alpha = bayes_fit.posterior["1|team_name"].stack(sample=("chain", "draw"))
+draws = pd.DataFrame(alpha.values.T, columns=alpha["team_name__factor_dim"].values)
+
+order = draws.mean().sort_values(ascending=False).index   # strongest first
+draws = draws[order]
+
+# P(row > col) = share of draws where the row team's alpha beats the column team's
+h2h = pd.DataFrame(
+    [[(draws[r] > draws[c]).mean() if r != c else np.nan for c in order] for r in order],
+    index=order, columns=order,
+)
+
+fig, ax = plt.subplots(figsize=(8, 6.5))
+sns.heatmap(h2h, annot=True, fmt=".0%", cmap="RdBu", vmin=0, vmax=1, center=0.5,
+            cbar_kws={"label": "P(row team stronger)"}, ax=ax)
+ax.set(xlabel="", ylabel="")
+plt.xticks(rotation=45, ha="right")
+plt.tight_layout()
+plt.show()
+```
+Example interpretation: "Based on a bayesian mixed model after the first 8 weeks, with fixed week effect and random team effect, with priors above, there is a 93% posterior probability that Sac Town D.M.D.'s underlying strength is higher than Frank +1's."
+
+Next we look at the chance that each team in the league is actually the best underlying team. This is based on the proportion of the 8,000 posterior draws in which team A had the highest $\alpha_t$ value.
+
+```{python}
+#| label: tbl-best
+#| tbl-cap: "Posterior probability that each team is the strongest in the league."
+best = draws.idxmax(axis=1)                      # strongest team in each draw
+p_best = (best.value_counts(normalize=True)
+          .reindex(order, fill_value=0)
+          .sort_values(ascending=False)
+          .rename("P(best team)")
+          .rename_axis("Team")
+          .reset_index())
+p_best.style.hide(axis="index").format({"P(best team)": "{:.1%}"})
+```
+
+# Conclusions:
+Overall, there is a degree of uncertainty surrounding the strength of the teams, or the significance of the differences in their points for. However, there is evidence that MotorCade has the worst team, and the top teams are generally Franz MVP, Bam 83ers, and Sac Town D.M.D.
+
+## Conclusions
+
+We find that our estimate of noise week to week ($\sigma \approx 93$) is larger than our estimate of the true spread between teams
+($\tau \approx 68$), indicating that only about a third of the variation in a single week can be attributed to which team it is (AKA, team strength), and both frequentist and bayesian models largely align on this. However, there is strong evidence that MotorCade is the weakest team, based on looking at the matrix heatmap. 
+
+Team strength is a combination of draft success, trades, injuries, and pickups. Randomness comes from weekly games played, variance in player performance, and other basketball factors. 
 
 ## References {.appendix}
 
