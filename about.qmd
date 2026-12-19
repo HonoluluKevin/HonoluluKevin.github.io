@@ -4,7 +4,7 @@ title: "About"
 
 ## About
 
-This is my personal site documenting my good faith efforts to explore some interesting questions through statistics. Though I try not to, eventual mistakes will be likely. But, in the aggregate, I hope to make my models less wrong over time. 
+This site documents my efforts to explore some interesting questions through statistics. Eventual mistakes will be likely. But, in the aggregate, I hope to make my models less wrong over time. 
 
 
 

@@ -4,7 +4,7 @@ date: 2026-12-17
 description: "Trying to understand to what degree differences in team scoring in my fantasy basketball league can be considered signal vs. noise"
 topic: Basketball
 type: Exploration
-image: index_files/figure-html/fig-weeks-output-1.png
+image: index_files/figure-html/fig-h2h-output-1.png
 ---
 
 I am currently eight weeks into a 10 team, weekly points NBA fantasy league. Each week, two teams match up. Players stats stack up into fantasy points and the team with more points at the end of the week wins. ESPN has this stat called points for (PF), calculating the total points each team has scored across all 8 weeks (so far). Naturally some teams have scored more or less than others in total points. The goal of this analysis is to answer **how much of that gap is real?**. With only 8 weeks and 10 teams, there is bound to be noise. I aim to use a linear mixed model, compare teams pairwise with a Bonferroni correction, and then try a Bayesian hierarchical model of the same structure.
@@ -219,7 +219,7 @@ pval = lambda x: "< 0.001" if x < 0.001 else f"{x:.3f}"
 
 Only `{python} int(n_sig)` of the 45 pairs are significant at this threshold, and every one of them involves MotorCade. AKA motorcade sucks, but everyone else is not significantly distinct in performance. 
 
-## Bayesian Hierearchical Approach
+## Bayesian Hierarchical Approach
 
 With the model so far, we create a point estimate for $\alpha_t$, the differences in team "strength," along with prediction intervals which allow for direct comparisons between teams. However, one feature of this model is that it creates just one point estimate for $\tau$ and $\sigma$. Following a Bayesian procedure such as the Spotify example in chapter 16 of Bayes Rules would instead set a prior distribution for these quantities, and generate a posterior distribution from which we might get a better sense of how likely certain values are. In particular, the output of interest would be to assign "probabilities" for head to head comparisons of teams' $\alpha_t$ estimates (e.g., $P(\alpha_A > \alpha_B)$, the probability that team A is better than team B).
 
@@ -232,7 +232,7 @@ I selected weakly informative priors for this approach. For $\mu$ and $\gamma_w$
 - $\mu \sim \mathcal{N}(750,\ 250^2)$
 - $\gamma_w \sim \mathcal{N}(0,\ 150^2)$
 
-Some reasoning: mu and gamma get wide, weakly informative priors; the likelihood will primarily influence our posterior rather than rely on the prior. For tau and sigma, I chose a half normal distribution because the parameters need to be positive, and was also a recommended option in the [prior recommendations page of the Stan team.](#ref-stan) The exact estimates for tau and sigma come from last season. 
+Some reasoning: $\mu$ and $\gamma_w$ get wide, weakly informative priors; the likelihood will primarily influence our posterior rather than the prior. For $\tau$ and $\sigma$, I chose a half-normal distribution because the parameters need to be positive, and it was also a recommended option in the [prior recommendations page of the Stan team](#ref-stan). The scales for $\tau$ and $\sigma$ come from last season's estimates.
 
 ```{python}
 #| label: bayes-fit
@@ -249,7 +249,11 @@ bayes_model = bmb.Model("points ~ C(matchup, Sum) + (1|team_name)", scores, prio
 bayes_fit = bayes_model.fit(draws=2000, tune=1000, chains=4, cores=1,
                             random_seed=623, progressbar=False)
 
-az.summary(bayes_fit, var_names=["Intercept", "1|team_name_sigma", "sigma"], round_to=1)
+az.summary(bayes_fit, var_names=["Intercept", "1|team_name_sigma", "sigma"], round_to=1).rename(index={
+    "Intercept": "μ (league mean)",
+    "1|team_name_sigma": "τ (team spread)",
+    "sigma": "σ (weekly noise)",
+})
 ```
 
 The estimates of interest are in the first column. They are very similar to the previous model. Now we generate a head to head grid comparing all teams: 
@@ -294,12 +298,9 @@ p_best = (best.value_counts(normalize=True)
           .reset_index())
 p_best.style.hide(axis="index").format({"P(best team)": "{:.1%}"})
 ```
+Franz MVP, Bam 83ers, and Sac Town D.M.D. together hold approx. 85% of the chance to be the best team, while the bottom half of teams have a marginal shot to be the best, based on this model. 
 
-# Conclusions:
-Overall, there is a degree of uncertainty surrounding the strength of the teams, or the significance of the differences in their points for. However, there is evidence that MotorCade has the worst team, and the top teams are generally Franz MVP, Bam 83ers, and Sac Town D.M.D.
-
-## Conclusions
-
+## Conclusions:
 We find that our estimate of noise week to week ($\sigma \approx 93$) is larger than our estimate of the true spread between teams
 ($\tau \approx 68$), indicating that only about a third of the variation in a single week can be attributed to which team it is (AKA, team strength), and both frequentist and bayesian models largely align on this. However, there is strong evidence that MotorCade is the weakest team, based on looking at the matrix heatmap. 
 
