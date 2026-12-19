@@ -1,6 +1,6 @@
 # kevin's blog
 
-Source for <https://honolulukevin.github.io>, built with [Quarto](https://quarto.org).
+Source for <https://kevin-huang-vf.github.io>, built with [Quarto](https://quarto.org).
 Every merge into `main` rebuilds the site and publishes it (see `.github/workflows/publish.yml`).
 
 ## Add a post
