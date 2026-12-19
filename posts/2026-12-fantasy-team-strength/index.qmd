@@ -34,6 +34,7 @@ from statsmodels.stats.multicomp import pairwise_tukeyhsd
 # Bayesian: hierarchical models
 import pymc as pm
 import bambi as bmb
+import arviz as az
 
 from itertools import combinations
 from statsmodels.stats.multitest import multipletests
@@ -222,12 +223,31 @@ With the model so far, we create a point estimate for $\alpha_t$, the difference
 
 ### Priors: 
 
-I selected weakly informative priors for this approach:
+I selected weakly informative priors for this approach. For $\mu$ and $\gamma_w$, I set wide normal priors, while for $\tau$ and $\sigma$, I set the half-normal scales using the point estimates $\hat\tau$ and $\hat\sigma$ from fitting the mixed model above to last season's data.
 
-- $\tau \sim \text{HalfNormal}(78)$: the scale is last season's mixed-model estimate, $\hat\tau \approx 77.9$.
-- $\sigma \sim \text{HalfNormal}(121)$: the scale is last season's mixed-model estimate, $\hat\sigma \approx 120.8$.
+- $\tau \sim \text{HalfNormal}(78)$: $\hat\tau \approx 77.9$.
+- $\sigma \sim \text{HalfNormal}(121)$: $\hat\sigma \approx 120.8$.
 - $\mu \sim \mathcal{N}(750,\ 250^2)$
 - $\gamma_w \sim \mathcal{N}(0,\ 150^2)$
+
+Some reasoning: mu and gamma get wide, weakly informative priors; the likelihood will primarily influence our posterior rather than rely on the prior. For tau and sigma, I chose a half normal distribution because the parameters need to be positive, and was also a recommended option in the [prior recommendations page of the Stan team.](#ref-stan) The exact estimates for tau and sigma come from last season. 
+
+```{python}
+#| label: bayes-fit
+priors = {
+    "Intercept":       bmb.Prior("Normal", mu=750, sigma=250),     # mu
+    "C(matchup, Sum)": bmb.Prior("Normal", mu=0, sigma=150),       # gamma_w
+    "1|team_name":     bmb.Prior("Normal", mu=0,                   # alpha_t ~ N(0, tau^2)
+                                 sigma=bmb.Prior("HalfNormal", sigma=78)),  # tau
+    "sigma":           bmb.Prior("HalfNormal", sigma=121),         # sigma
+}
+
+bayes_model = bmb.Model("points ~ C(matchup, Sum) + (1|team_name)", scores, priors=priors)
+bayes_fit = bayes_model.fit(draws=2000, tune=1000, chains=4, cores=1,
+                            random_seed=623, progressbar=False)
+
+az.summary(bayes_fit, var_names=["Intercept", "1|team_name_sigma", "sigma"], round_to=1)
+```
 
 ## Code & data {.appendix}
 
@@ -237,4 +257,6 @@ I selected weakly informative priors for this approach:
 ## References {.appendix}
 
 - Gelman & Hill, *Data Analysis Using Regression and Multilevel/Hierarchical Models*, 2007.
+- Andrew Gelman, *Prior distributions for variance parameters in hierarchical models*, Bayesian Analysis 1(3), 2006.
 - Alicia A. Johnson, Miles Q. Ott, Mine Dogucu, *Bayes Rules Chapter 16*, <https://www.bayesrulesbook.com/chapter-16>
+- [Stan Development Team, *Prior Choice Recommendations*, Stan wiki, <https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations>]{#ref-stan}
